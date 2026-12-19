@@ -1,0 +1,16 @@
+page "Profile"
+
+style .card
+  border-radius is 12
+  box-shadow is "0 2px 8px rgba(0,0,0,0.15)"
+
+show a box
+  has class "card"
+  with padding 24 and max-width 320
+  show an image
+    has src "https://picsum.photos/120"
+    has alt "avatar"
+  show a heading "Anda"
+  show a text "Builds languages for fun"
+  show a link "GitHub"
+    has href "https://github.com"

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Counter</title>
+  </head>
+  <body>
+    <div style="padding: 24px">
+      <h1 data-b="0"></h1>
+      <button data-on="0">Add</button>
+    </div>
+    <script>
+      function createState(initial, flush) {
+        const changed = new Set();
+        const wrap = (target, root) =>
+          new Proxy(target, {
+            get(obj, key) {
+              const value = obj[key];
+              return value !== null && typeof value === "object" ? wrap(value, root ?? key) : value;
+            },
+            set(obj, key, value) {
+              obj[key] = value;
+              if (changed.size === 0) queueMicrotask(() => { flush([...changed]); changed.clear(); });
+              changed.add(root ?? key);
+              return true;
+            },
+          });
+        return wrap(initial, null);
+      }
+      function flush(keys) {
+        for (const b of bindings) {
+          if (b.deps.some((dep) => keys.includes(dep))) b.run(document.querySelector(b.sel));
+        }
+      }
+      function on(sel, type, handler) {
+        document.addEventListener(type, (event) => {
+          const el = event.target.closest(sel);
+          if (el) handler(event, el);
+        });
+      }
+
+      const s = createState({ count: 0 }, flush);
+      const bindings = [
+        { sel: "[data-b='0']", deps: ["count"], run: (el) => (el.textContent = "Count: " + s.count) },
+      ];
+      on("[data-on='0']", "click", () => { s.count += 1; });
+      flush(["count"]);
+    </script>
+  </body>
+</html>

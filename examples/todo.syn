@@ -1,1 +1,20 @@
-{}
+page "Todo"
+state draft is ""
+state todos is empty list
+
+style .done
+  text-decoration is line-through
+  opacity is 0.5
+
+show a box
+  with padding 24 and max-width 480
+  show a heading "Todos ({todos.length})"
+  show an input bound to draft
+    has placeholder "New task"
+  show a button "Add"
+    when clicked, append {text: draft, done: no} to todos then set draft to ""
+  show a list
+    show an item "{todo.text}" for each todo in todos
+      has class "{todo.done ? 'done' : ''}"
+      when clicked, toggle todo.done
+  show a text "Nothing to do yet" if todos is empty

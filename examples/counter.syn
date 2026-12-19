@@ -1,1 +1,8 @@
-{}
+page "Counter"
+state count is 0
+
+show a box
+  with padding 24
+  show a heading "Count: {count}"
+  show a button "Add"
+    when clicked, add 1 to count

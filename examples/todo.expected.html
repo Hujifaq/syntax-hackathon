@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo</title>
+    <style>
+      .done {
+        text-decoration: line-through;
+        opacity: 0.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div style="padding: 24px; max-width: 480px">
+      <h1 data-b="0"></h1>
+      <input data-b="1" data-on="0" placeholder="New task" />
+      <button data-on="1">Add</button>
+      <ul data-b="2"></ul>
+      <p data-b="3">Nothing to do yet</p>
+    </div>
+    <script>
+      function createState(initial, flush) {
+        const changed = new Set();
+        const wrap = (target, root) =>
+          new Proxy(target, {
+            get(obj, key) {
+              const value = obj[key];
+              return value !== null && typeof value === "object" ? wrap(value, root ?? key) : value;
+            },
+            set(obj, key, value) {
+              obj[key] = value;
+              if (changed.size === 0) queueMicrotask(() => { flush([...changed]); changed.clear(); });
+              changed.add(root ?? key);
+              return true;
+            },
+          });
+        return wrap(initial, null);
+      }
+      function flush(keys) {
+        for (const b of bindings) {
+          if (b.deps.some((dep) => keys.includes(dep))) b.run(document.querySelector(b.sel));
+        }
+      }
+      function on(sel, type, handler) {
+        document.addEventListener(type, (event) => {
+          const el = event.target.closest(sel);
+          if (el) handler(event, el);
+        });
+      }
+
+      const s = createState({ draft: "", todos: [] }, flush);
+      const bindings = [
+        { sel: "[data-b='0']", deps: ["todos"], run: (el) => (el.textContent = "Todos (" + s.todos.length + ")") },
+        { sel: "[data-b='1']", deps: ["draft"], run: (el) => (el.value = s.draft) },
+        {
+          sel: "[data-b='2']",
+          deps: ["todos"],
+          run: (el) =>
+            el.replaceChildren(
+              ...s.todos.map((todo, i) => {
+                const li = document.createElement("li");
+                li.textContent = todo.text;
+                li.className = todo.done ? "done" : "";
+                li.dataset.on = "2";
+                li.dataset.i = i;
+                return li;
+              }),
+            ),
+        },
+        { sel: "[data-b='3']", deps: ["todos"], run: (el) => (el.hidden = s.todos.length !== 0) },
+      ];
+      on("[data-on='0']", "input", ($event, el) => { s.draft = el.value; });
+      on("[data-on='1']", "click", () => {
+        s.todos.push({ text: s.draft, done: false });
+        s.draft = "";
+      });
+      on("[data-on='2']", "click", ($event, el) => {
+        const todo = s.todos[el.dataset.i];
+        todo.done = !todo.done;
+      });
+      flush(["draft", "todos"]);
+    </script>
+  </body>
+</html>
