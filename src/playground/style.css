@@ -1,0 +1,55 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100vh;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane + .pane {
+  border-left: 1px solid #ccc;
+}
+
+#editor {
+  flex: 1;
+  width: 100%;
+  padding: 1rem;
+  border: 0;
+  resize: none;
+  font: 14px/1.5 ui-monospace, monospace;
+}
+
+#preview {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+#errors {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  list-style: none;
+  color: #b00020;
+  border-top: 1px solid #ccc;
+}
+
+#errors:empty {
+  display: none;
+}

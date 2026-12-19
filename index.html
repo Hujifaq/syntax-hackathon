@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>syntax playground</title>
+  </head>
+  <body>
+    <main>
+      <section class="pane">
+        <textarea id="editor" aria-label="Source" spellcheck="false" placeholder="Write .syn source here"></textarea>
+        <ul id="errors" aria-live="polite"></ul>
+      </section>
+      <section class="pane">
+        <iframe id="preview" title="Preview" sandbox="allow-scripts"></iframe>
+      </section>
+    </main>
+    <script type="module" src="/src/playground/main.ts"></script>
+  </body>
+</html>
