@@ -26,3 +26,4 @@ npm run dev
 - `src/playground/`: editor and live preview
 - `examples/`: Counter, Todo and Profile `.syn` programs, each with the hand-written `.expected.html` the compiler should aim for
 - `tests/`: Vitest tests
+# syntax-hackathon
