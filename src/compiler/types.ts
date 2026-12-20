@@ -1,8 +1,4 @@
-/** Root of the syntax tree. Node types will be added with the real parser. */
-export interface Program {
-  type: 'Program'
-  body: never[]
-}
+export type { Program } from './ast.ts'
 
 export interface CompileError {
   message: string
