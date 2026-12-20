@@ -29,6 +29,8 @@ export interface ShowNode {
   conditionLoc?: Loc
   boundTo?: string
   ifCond?: string
+  listLoc?: Loc
+  keyLoc?: Loc
   forEach?: { item: string; list: string; key?: string }
   withs: Property[]
   has: Property[]
@@ -39,6 +41,7 @@ export interface ShowNode {
 export interface ErrorNode { kind: 'error'; loc: Loc }
 export interface Program {
   type: 'Program'
+  source: string
   page?: PageNode
   states: StateNode[]
   styles: StyleNode[]

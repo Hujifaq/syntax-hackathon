@@ -6,9 +6,11 @@ import { tokenize, type Token } from './tokenizer.ts'
 export function parse(source: string): Program {
   const { tokens, diagnostics } = tokenize(source)
   const program: Program = {
-    type: 'Program', states: [], styles: [], body: [], diagnostics,
+    type: 'Program', source, states: [], styles: [], body: [], diagnostics,
     loc: { line: 1, col: 1, start: 0, end: source.length },
   }
+  // Incomplete tokens already have an exact diagnostic. Do not parse a truncated statement.
+  const brokenLines = new Set(diagnostics.filter(d => d.code === 'SYN002' || d.code === 'SYN202').map(d => d.line))
   const parents: Block[] = [program]
   let previous: Block | undefined
   let line: Token[] = []
@@ -24,7 +26,7 @@ export function parse(source: string): Program {
         parents.pop()
         break
       case 'newline':
-        previous = line.length ? parseLine(program, parents.at(-1)!, line, source) : undefined
+        previous = line.length && !brokenLines.has(token.loc.line) ? parseLine(program, parents.at(-1)!, line, source) : undefined
         line = []
         break
       default:

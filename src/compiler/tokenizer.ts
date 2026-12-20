@@ -25,9 +25,13 @@ export function tokenize(source: string) {
     while (i < end && /\s/.test(source[i])) i++
     if (i < end && !source.startsWith('--', i)) {
       const width = i - offset
-      if (source.slice(offset, i).includes('\t')) {
-        const span = loc(offset, i)
-        diagnostics.push({ ...diag('SYN001', span, { problem: 'tab' }), loc: span })
+      const span = loc(offset, i)
+      const problem = source.slice(offset, i).includes('\t') ? 'tab'
+        : width % 2 !== 0 ? 'odd'
+        : width > levels.at(-1)! + 2 ? 'too-deep' : undefined
+      if (problem) {
+        const issue = diag('SYN001', span, problem === 'odd' ? { problem, spaces: width } : { problem })
+        diagnostics.push({ ...issue, loc: span })
       }
       if (width > levels.at(-1)!) {
         levels.push(width)
@@ -37,7 +41,7 @@ export function tokenize(source: string) {
           levels.pop()
           tokens.push({ kind: 'dedent', loc: loc(i) })
         }
-        if (width !== levels.at(-1)) {
+        if (!problem && width !== levels.at(-1)) {
           diagnostics.push(syntaxIssue(loc(offset, i), 'Indentation does not match a previous level'))
         }
       }

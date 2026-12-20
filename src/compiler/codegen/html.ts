@@ -1,3 +1,5 @@
+import type { Diagnostic } from '../ast.ts'
+import { diag } from '../diagnostics.ts'
 import type { ElementIR, PageIR, TextPart } from '../ir.ts'
 import { voidTags } from '../elements.ts'
 import { evaluate } from '../expr.ts'
@@ -13,12 +15,24 @@ function safeAttribute(name: string, value: string) {
   return true
 }
 
-export function renderHtml(page: PageIR) {
+export function renderHtml(page: PageIR, diagnostics: Diagnostic[] = []) {
   function interpolate(parts: TextPart[]) {
     return parts.map(part => typeof part === 'string' ? part : evaluate(part.expr, page.state)).join('')
   }
 
   function render(node: ElementIR): string {
+    try {
+      return renderElement(node)
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) throw error
+      const loc = node.loc
+      const issue = diag('SYN202', loc, { reason: 'Cannot evaluate this value as text or a condition' })
+      diagnostics.push({ ...issue, loc })
+      return ''
+    }
+  }
+
+  function renderElement(node: ElementIR): string {
     const { tag } = node
     if (node.each || (node.if && !evaluate(node.if.cond, page.state))) return ''
     const properties = Object.entries(node.attrs)

@@ -48,6 +48,7 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
 
   function page() {
     if (!root || tokens[1]?.kind !== 'text' || tokens.length !== 2) return fail('Expected page "title"')
+    if (program.page) return fail('Duplicate page declaration')
     program.page = { kind: 'page', title: tokens[1].value, loc }
     return invalid
   }
@@ -57,6 +58,9 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
     const initial = initialValue(tokens.slice(3))
     if (!root || !name || word(2) !== 'is' || initial === undefined)
       return fail('Expected state name is value')
+    if (!/^[a-zA-Z_]\w*$/.test(name) || ['yes', 'no', 'not', 'constructor', 'prototype', '__proto__'].includes(name))
+      return fail('Invalid state name: ' + name)
+    if (program.states.some(state => state.name === name)) return fail('Duplicate state: ' + name)
     program.states.push({ kind: 'state', name, value: initial, loc })
     return invalid
   }
@@ -89,9 +93,15 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
         i += 3
       } else if (word(i) === 'for' && word(i + 1) === 'each' && word(i + 2)
         && word(i + 3) === 'in' && word(i + 4)) {
+        node.listLoc = tokens[i + 4].loc
         node.forEach = { item: word(i + 2)!, list: word(i + 4)! }
         i += 5
-        if (word(i) === 'key' && word(i + 1)) {
+        if (word(i) === 'keyed' && word(i + 1) === 'by' && word(i + 2)) {
+          node.keyLoc = tokens[i + 2].loc
+          node.forEach.key = word(i + 2)
+          i += 3
+        } else if (word(i) === 'key' && word(i + 1)) {
+          node.keyLoc = tokens[i + 1].loc
           node.forEach.key = word(i + 1)
           i += 2
         }
@@ -108,15 +118,17 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
 
   function properties() {
     if (!container) return fail('Indent properties under show')
-    const target = word(0) === 'with' ? container.withs : container.has
+    const pending: ShowNode['has'] = []
     for (let i = 1; ; i += 3) {
       const name = word(i)
       const prop = value(i + 1)
       if (!name || prop === undefined) return fail('Expected property name and value')
-      target.push({ name, value: prop, loc: tokens[i].loc, valueLoc: tokens[i + 1].loc })
+      pending.push({ name, value: prop, loc: tokens[i].loc, valueLoc: tokens[i + 1].loc })
       if (i + 2 === tokens.length) break
       if (word(i + 2) !== 'and') return fail('Expected and between properties')
     }
+    const target = word(0) === 'with' ? container.withs : container.has
+    target.push(...pending)
     return invalid
   }
 

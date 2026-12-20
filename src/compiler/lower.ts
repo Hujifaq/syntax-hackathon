@@ -32,25 +32,57 @@ function closingBrace(text: string, start: number) {
   throw Error('Unclosed expression')
 }
 
-function dependencies(expr: Expr): string[] {
-  return expr.op === 'name' ? [String(expr.value)] : expr.args.flatMap(dependencies)
-}
-
 export function lower(program: Program): PageIR {
   const state = Object.fromEntries(program.states.map(s => [s.name, s.value]))
-  function element(node: ShowNode): ElementIR[] {
+  function element(node: ShowNode, outer: Set<string>): ElementIR[] {
+    let unknownName = false
+    const locals = node.forEach ? new Set([...outer, node.forEach.item]) : outer
+    function dependencies(expr: Expr, scope = locals) {
+      const names = new Set<string>()
+      const pending = [expr]
+      while (pending.length) {
+        const current = pending.pop()!
+        if (current.op !== 'name') {
+          pending.push(...current.args)
+          continue
+        }
+        const name = String(current.value)
+        if (scope.has(name)) continue
+        if (Object.hasOwn(state, name)) names.add(name)
+        else {
+          unknownName = true
+          const { loc } = current
+          const suggestion = Object.keys(state).find(key => name.length <= 100 &&
+            key.length === name.length + 1 &&
+            [...key].some((_, i) => key.slice(0, i) + key.slice(i + 1) === name))
+          program.diagnostics.push({ ...diag('SYN201', loc, { name, suggestion }), loc })
+        }
+      }
+      return [...names]
+    }
     const tag = elements.get(node.element)
     if (!tag) return []
     let activeLoc = node.loc
     const deps = new Set<string>()
     function parts(value: string, loc: Loc): TextPart[] {
       const result: TextPart[] = []
+      // Token values have already decoded escaped quotes and backslashes.
+      let raw = loc.start + 1
+      let decoded = 0
+      function sourceOffset(index: number) {
+        while (decoded < index) {
+          if (program.source[raw] === '\\' && /["\\]/.test(program.source[raw + 1])) raw++
+          raw++
+          decoded++
+        }
+        return raw
+      }
       let pos = 0
       while (pos < value.length) {
         const start = value.indexOf('{', pos)
         if (start < 0) break
         if (pos < start) result.push(value.slice(pos, start))
-        const offset = start + 2
+        const offset = sourceOffset(start + 1) - loc.start
         activeLoc = { ...loc, col: loc.col + offset, start: loc.start + offset }
         const end = closingBrace(value, start)
         const expr = parseExpr(value.slice(start + 1, end), activeLoc)
@@ -76,7 +108,7 @@ export function lower(program: Program): PageIR {
           }
           return { event, loc: handler.loc, statements: handler.statements }
         }),
-        children: node.children.flatMap(element), deps: [],
+        children: node.children.flatMap(child => element(child, locals)), deps: [],
       }
       if (ir.attrs.class) {
         ir.classParts = ir.attrs.class
@@ -91,12 +123,16 @@ export function lower(program: Program): PageIR {
       }
       if (node.forEach) {
         const { item, list, key } = node.forEach
-        const expr = parseExpr(list, node.loc)
-        ir.each = { item, list: expr, key: key ? parseExpr(key, node.loc) : undefined, deps: dependencies(expr) }
+        activeLoc = node.listLoc ?? node.loc
+        const expr = parseExpr(list, activeLoc)
+        activeLoc = node.keyLoc ?? node.loc
+        ir.each = { item, list: expr, key: key ? parseExpr(key, activeLoc) : undefined, deps: dependencies(expr, outer) }
+        if (ir.each.key) dependencies(ir.each.key).forEach(name => deps.add(name))
+        else program.diagnostics.push({ ...diag('SYN301', node.loc), loc: node.loc })
         ir.each.deps.forEach(name => deps.add(name))
       }
       ir.deps = [...deps].filter(key => Object.hasOwn(state, key))
-      return [ir]
+      return unknownName ? [] : [ir]
     } catch (e) {
       const issue = diag('SYN202', activeLoc, { reason: (e as Error).message })
       program.diagnostics.push({ ...issue, loc: activeLoc })
@@ -109,6 +145,6 @@ export function lower(program: Program): PageIR {
     css: program.styles.filter(s => /^[.#]?[\w-]+$/.test(s.selector)).map(s => ({
       selector: s.selector + (s.hover ? ':hover' : ''), style: declarations(s.props),
     })),
-    body: program.body.flatMap(element),
+    body: program.body.flatMap(node => element(node, new Set())),
   }
 }
