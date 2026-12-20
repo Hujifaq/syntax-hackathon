@@ -1,3 +1,5 @@
+import { syntaxIssue } from './ast.ts'
+import { diag } from './diagnostics.ts'
 import type { ErrorNode, Program, ShowNode, StyleNode, ValueNode } from './ast.ts'
 import type { Token } from './tokenizer.ts'
 
@@ -18,7 +20,12 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
   const loc = { ...tokens[0].loc, end: tokens.at(-1)!.loc.end }
   const invalid: ErrorNode = { kind: 'error', loc }
   const fail = (message: string) => {
-    program.diagnostics.push({ loc, message })
+    const phrase = tokens[0].kind === 'word' ? tokens[0].value : ''
+    if ('type' in parent && ['with', 'has', 'when'].includes(phrase)) {
+      program.diagnostics.push({ ...diag('SYN102', loc, { phrase }), loc })
+    } else {
+      program.diagnostics.push(syntaxIssue(loc, message))
+    }
     return invalid
   }
   const word = (i: number) => tokens[i]?.kind === 'word' ? tokens[i].value : undefined

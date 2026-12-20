@@ -1,13 +1,12 @@
-export interface Loc {
-  line: number
-  col: number
-  start: number
-  end: number
-}
+import type { Diagnostic as CompilerDiagnostic, SourceSpan } from './diagnostics.ts'
+import { diag } from './diagnostics.ts'
 
-export interface Diagnostic {
-  message: string
-  loc: Loc
+export type Loc = SourceSpan
+export type Diagnostic = CompilerDiagnostic & { loc: Loc }
+
+// Keep the exact offsets for AST consumers, including zero-width tokens.
+export function syntaxIssue(loc: Loc, message: string): Diagnostic {
+  return { ...diag('SYN003', loc), message, loc }
 }
 
 export interface Property { name: string; value: string; loc: Loc; valueLoc?: Loc }

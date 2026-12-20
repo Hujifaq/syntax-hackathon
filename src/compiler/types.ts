@@ -1,3 +1,4 @@
+import type { Diagnostic } from './diagnostics.ts'
 export type { Program } from './ast.ts'
 
 export interface CompileError {
@@ -15,5 +16,6 @@ export interface GeneratedOutput {
 }
 
 export interface CompileResult extends GeneratedOutput {
+  diagnostics?: Diagnostic[]
   errors: CompileError[]
 }

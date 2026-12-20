@@ -1,3 +1,4 @@
+import { diag } from './diagnostics.ts'
 import type { Loc, Program, ShowNode } from './ast.ts'
 import { elements } from './elements.ts'
 import { parseExpr, type Expr } from './expr.ts'
@@ -65,10 +66,14 @@ export function lower(program: Program): PageIR {
         tag, loc: node.loc, style: declarations(node.withs), bind: node.boundTo,
         attrs: Object.fromEntries(node.has.map(p => [p.name, parts(p.value, p.valueLoc ?? p.loc)])),
         textParts: parts(node.text ?? '', node.textLoc ?? node.loc),
-        events: node.whens.map(handler => {
+        events: node.whens.flatMap(handler => {
           activeLoc = handler.loc
           const event = events.get(handler.event)
-          if (!event) throw Error('Unknown event: ' + handler.event)
+          if (!event) {
+            const issue = diag('SYN104', handler.loc, { name: handler.event })
+            program.diagnostics.push({ ...issue, loc: handler.loc })
+            return []
+          }
           return { event, loc: handler.loc, statements: handler.statements }
         }),
         children: node.children.flatMap(element), deps: [],
@@ -93,7 +98,8 @@ export function lower(program: Program): PageIR {
       ir.deps = [...deps].filter(key => Object.hasOwn(state, key))
       return [ir]
     } catch (e) {
-      program.diagnostics.push({ loc: activeLoc, message: (e as Error).message })
+      const issue = diag('SYN202', activeLoc, { reason: (e as Error).message })
+      program.diagnostics.push({ ...issue, loc: activeLoc })
       return []
     }
   }

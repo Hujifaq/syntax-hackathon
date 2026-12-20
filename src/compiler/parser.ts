@@ -1,3 +1,4 @@
+import { syntaxIssue } from './ast.ts'
 import type { Program } from './ast.ts'
 import { parseLine, type Block } from './phrases.ts'
 import { tokenize, type Token } from './tokenizer.ts'
@@ -15,7 +16,7 @@ export function parse(source: string): Program {
     switch (token.kind) {
       case 'indent':
         if (!previous || ('kind' in previous && previous.kind === 'error')) {
-          diagnostics.push({ loc: token.loc, message: 'Unexpected indentation' })
+          diagnostics.push(syntaxIssue(token.loc, 'Unexpected indentation'))
           parents.push({ kind: 'error', loc: token.loc })
         } else parents.push(previous)
         break

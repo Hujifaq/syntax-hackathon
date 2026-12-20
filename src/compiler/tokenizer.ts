@@ -1,3 +1,5 @@
+import { diag } from './diagnostics.ts'
+import { syntaxIssue } from './ast.ts'
 import type { Diagnostic, Loc } from './ast.ts'
 
 export type Token = (
@@ -24,7 +26,8 @@ export function tokenize(source: string) {
     if (i < end && !source.startsWith('--', i)) {
       const width = i - offset
       if (source.slice(offset, i).includes('\t')) {
-        diagnostics.push({ loc: loc(offset, i), message: 'Indent with spaces only' })
+        const span = loc(offset, i)
+        diagnostics.push({ ...diag('SYN001', span, { problem: 'tab' }), loc: span })
       }
       if (width > levels.at(-1)!) {
         levels.push(width)
@@ -35,7 +38,7 @@ export function tokenize(source: string) {
           tokens.push({ kind: 'dedent', loc: loc(i) })
         }
         if (width !== levels.at(-1)) {
-          diagnostics.push({ loc: loc(offset, i), message: 'Indentation does not match a previous level' })
+          diagnostics.push(syntaxIssue(loc(offset, i), 'Indentation does not match a previous level'))
         }
       }
 
@@ -58,7 +61,9 @@ export function tokenize(source: string) {
             else if (c === '}') depth--
           }
           if (quote || depth) {
-            diagnostics.push({ loc: loc(start, i), message: 'Unclosed string or expression' })
+            const span = loc(start, i)
+            const issue = ch === '"' ? diag('SYN002', span) : diag('SYN202', span, { reason: 'Unclosed expression' })
+            diagnostics.push({ ...issue, loc: span })
             break
           }
           const value = source.slice(start + 1, i - 1)

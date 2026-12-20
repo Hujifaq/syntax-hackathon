@@ -50,5 +50,5 @@ it('handles record literals and quoted braces in interpolations', () => {
   const result = compile(`show a text "{{label: '}'}.label} {2 + 3}"`)
   expect(result.errors).toEqual([])
   expect(result.html).toContain('<p>} 5</p>')
-  expect(compile('show a text "{count"').errors[0].message).toBe('Unclosed expression')
+  expect(compile('show a text "{count"').errors[0].message).toContain('Unclosed expression')
 })
