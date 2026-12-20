@@ -1,6 +1,6 @@
 import type { GeneratedOutput, Program } from './types.ts'
+import { renderHtml } from './codegen/html.ts'
 
-/** AST -> HTML, CSS, JS. Stub: emits nothing. */
-export function generate(_program: Program): GeneratedOutput {
-  return { html: '', css: '', js: '' }
+export function generate(program: Program): GeneratedOutput {
+  return { html: renderHtml(program), css: '', js: '' }
 }
