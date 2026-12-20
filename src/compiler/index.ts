@@ -7,6 +7,6 @@ export type { CompileError, CompileResult } from './types.ts'
 
 export function compile(source: string): CompileResult {
   const program = parse(source)
-  const errors = validate(program)
-  return { ...generate(program), errors }
+  const output = generate(program)
+  return { ...output, errors: validate(program) }
 }

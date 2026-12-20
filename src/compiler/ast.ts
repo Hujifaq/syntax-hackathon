@@ -10,7 +10,7 @@ export interface Diagnostic {
   loc: Loc
 }
 
-export interface Property { name: string; value: string; loc: Loc }
+export interface Property { name: string; value: string; loc: Loc; valueLoc?: Loc }
 export interface PageNode { kind: 'page'; title: string; loc: Loc }
 export type ValueNode = number | string | boolean | unknown[]
 export interface StateNode { kind: 'state'; name: string; value: ValueNode; loc: Loc }
@@ -26,6 +26,8 @@ export interface ShowNode {
   element: string
   elementLoc: Loc
   text?: string
+  textLoc?: Loc
+  conditionLoc?: Loc
   boundTo?: string
   ifCond?: string
   forEach?: { item: string; list: string; key?: string }

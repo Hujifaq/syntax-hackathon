@@ -1,0 +1,108 @@
+import type { Loc, Program, ShowNode } from './ast.ts'
+import { elements } from './elements.ts'
+import { parseExpr, type Expr } from './expr.ts'
+import type { ElementIR, PageIR, TextPart } from './ir.ts'
+
+const events = new Map(Object.entries({
+  clicked: 'click', changed: 'change', input: 'input', typed: 'input', submitted: 'submit',
+  click: 'click', change: 'change', submit: 'submit',
+}))
+
+// Preserve the original inline style rules until shared CSS generation lands.
+function declarations(props: ShowNode['withs']) {
+  return Object.fromEntries(props
+    .filter(p => /^[a-z][a-z-]*$/i.test(p.name) && /^[\w# .%,-]+$/.test(p.value))
+    .map(p => [p.name, /^-?\d+(\.\d+)?$/.test(p.value) ? p.value + 'px' : p.value]))
+}
+
+// Quoted braces and nested records belong to the expression.
+function closingBrace(text: string, start: number) {
+  let depth = 1
+  let quote = ''
+  for (let i = start + 1; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === '\\') i++
+      else if (ch === quote) quote = ''
+    } else if (ch === '"' || ch === "'") quote = ch
+    else if (ch === '{') depth++
+    else if (ch === '}' && --depth === 0) return i
+  }
+  throw Error('Unclosed expression')
+}
+
+function dependencies(expr: Expr): string[] {
+  return expr.op === 'name' ? [String(expr.value)] : expr.args.flatMap(dependencies)
+}
+
+export function lower(program: Program): PageIR {
+  const state = Object.fromEntries(program.states.map(s => [s.name, s.value]))
+  function element(node: ShowNode): ElementIR[] {
+    const tag = elements.get(node.element)
+    if (!tag) return []
+    let activeLoc = node.loc
+    const deps = new Set<string>()
+    function parts(value: string, loc: Loc): TextPart[] {
+      const result: TextPart[] = []
+      let pos = 0
+      while (pos < value.length) {
+        const start = value.indexOf('{', pos)
+        if (start < 0) break
+        if (pos < start) result.push(value.slice(pos, start))
+        const offset = start + 2
+        activeLoc = { ...loc, col: loc.col + offset, start: loc.start + offset }
+        const end = closingBrace(value, start)
+        const expr = parseExpr(value.slice(start + 1, end), activeLoc)
+        dependencies(expr).forEach(key => deps.add(key))
+        result.push({ expr, loc: expr.loc })
+        pos = end + 1
+      }
+      if (pos < value.length) result.push(value.slice(pos))
+      return result
+    }
+    try {
+      const ir: ElementIR = {
+        tag, loc: node.loc, style: declarations(node.withs), bind: node.boundTo,
+        attrs: Object.fromEntries(node.has.map(p => [p.name, parts(p.value, p.valueLoc ?? p.loc)])),
+        textParts: parts(node.text ?? '', node.textLoc ?? node.loc),
+        events: node.whens.map(handler => {
+          activeLoc = handler.loc
+          const event = events.get(handler.event)
+          if (!event) throw Error('Unknown event: ' + handler.event)
+          return { event, loc: handler.loc, statements: handler.statements }
+        }),
+        children: node.children.flatMap(element), deps: [],
+      }
+      if (ir.attrs.class) {
+        ir.classParts = ir.attrs.class
+        delete ir.attrs.class
+      }
+      if (ir.bind) deps.add(ir.bind)
+      if (node.ifCond) {
+        activeLoc = node.conditionLoc ?? node.loc
+        const cond = parseExpr(node.ifCond, activeLoc)
+        ir.if = { cond, deps: dependencies(cond) }
+        ir.if.deps.forEach(key => deps.add(key))
+      }
+      if (node.forEach) {
+        const { item, list, key } = node.forEach
+        const expr = parseExpr(list, node.loc)
+        ir.each = { item, list: expr, key: key ? parseExpr(key, node.loc) : undefined, deps: dependencies(expr) }
+        ir.each.deps.forEach(name => deps.add(name))
+      }
+      ir.deps = [...deps].filter(key => Object.hasOwn(state, key))
+      return [ir]
+    } catch (e) {
+      program.diagnostics.push({ loc: activeLoc, message: (e as Error).message })
+      return []
+    }
+  }
+  return {
+    title: program.page?.title ?? '',
+    state,
+    css: program.styles.filter(s => /^[.#]?[\w-]+$/.test(s.selector)).map(s => ({
+      selector: s.selector + (s.hover ? ':hover' : ''), style: declarations(s.props),
+    })),
+    body: program.body.flatMap(element),
+  }
+}

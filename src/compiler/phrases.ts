@@ -72,7 +72,10 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
       withs: [], has: [], whens: [], children: [],
     }
     i++
-    if (tokens[i]?.kind === 'text') node.text = value(i++)
+    if (tokens[i]?.kind === 'text') {
+      node.textLoc = tokens[i].loc
+      node.text = value(i++)
+    }
     while (i < tokens.length) {
       if (word(i) === 'bound' && word(i + 1) === 'to' && word(i + 2)) {
         node.boundTo = word(i + 2)
@@ -86,6 +89,7 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
           i += 2
         }
       } else if (word(i) === 'if' && tokens[i + 1]) {
+        node.conditionLoc = tokens[i + 1].loc
         node.ifCond = raw(i + 1)
         break
       } else return fail('Unexpected show clause')
@@ -102,7 +106,7 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
       const name = word(i)
       const prop = value(i + 1)
       if (!name || prop === undefined) return fail('Expected property name and value')
-      target.push({ name, value: prop, loc: tokens[i].loc })
+      target.push({ name, value: prop, loc: tokens[i].loc, valueLoc: tokens[i + 1].loc })
       if (i + 2 === tokens.length) break
       if (word(i + 2) !== 'and') return fail('Expected and between properties')
     }
