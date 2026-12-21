@@ -1,5 +1,5 @@
 /**
- * The reactive runtime, inlined into every compiled page as plain JS (about 50 lines, no libraries).
+ * The reactive runtime, inlined into every compiled page as plain JS (about 55 lines, no libraries).
  *
  * - `createState` wraps the state in Proxies and records which top-level keys changed.
  * - The first change schedules one microtask, so many changes in a handler cost one flush.
@@ -46,6 +46,10 @@ function flush(keys) {
       if (el) b.run(el);
     }
   }
+}
+function attr(el, name, value) {
+  if (/^(href|src)$/i.test(name) && !/^(https?:\\/\\/|[./#])/.test(value)) el.removeAttribute(name);
+  else el.setAttribute(name, value);
 }
 function on(sel, type, handler) {
   document.addEventListener(type, (event) => {

@@ -1,9 +1,10 @@
 import { generateCss } from './codegen/css.ts'
-import { generateHtml } from './codegen/html.ts'
+import { renderHtml } from './codegen/html.ts'
 import { generateJs } from './codegen/js.ts'
-import type { GeneratedOutput, PageIR } from './types.ts'
+import { lower } from './lower.ts'
+import type { GeneratedOutput, Program } from './types.ts'
 
-/** IR -> HTML, CSS, JS. */
-export function generate(ir: PageIR): GeneratedOutput {
-  return { title: ir.title, html: generateHtml(ir.body), css: generateCss(ir.css), js: generateJs(ir) }
+export function generate(program: Program): GeneratedOutput {
+  const page = lower(program)
+  return { html: renderHtml(page, program.diagnostics), css: generateCss(page.css), js: generateJs(page) }
 }

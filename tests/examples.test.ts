@@ -17,8 +17,8 @@ describe('compile', () => {
     expect(compile(readFileSync('examples/profile.syn', 'utf8')).js).toBe('')
   })
 
-  it('reports a missing page line and a typo in a state name', () => {
+  it('reports a typo in a state name', () => {
     const r = compile('state count is 0\nshow a heading "{cout}"')
-    expect(r.errors.map((e) => e.code)).toEqual(['SYN101', 'SYN201'])
+    expect(r.diagnostics!.map((d) => d.code)).toEqual(['SYN201'])
   })
 })

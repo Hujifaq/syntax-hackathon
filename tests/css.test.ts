@@ -25,7 +25,7 @@ describe('selectorToCss', () => {
 
 describe('generateCss', () => {
   it('prints one property per line', () => {
-    expect(generateCss([{ selector: '.a', decls: [['color', 'red'], ['opacity', '0.5']] }])).toBe('.a {\n  color: red;\n  opacity: 0.5;\n}')
+    expect(generateCss([{ selector: '.a', style: { color: 'red', opacity: '0.5' } }])).toBe('.a {\n  color: red;\n  opacity: 0.5;\n}')
   })
 })
 
@@ -39,8 +39,8 @@ style button when hovered
 show a box
   with padding 24 and max-width 320 and opacity 0.5 and border-radius 50%
 `)
-    expect(r.errors).toEqual([])
+    expect(r.diagnostics).toEqual([])
     expect(r.css).toBe('button:hover {\n  opacity: 0.5;\n  margin: 8px;\n}')
-    expect(r.html).toContain('style="padding: 24px; max-width: 320px; opacity: 0.5; border-radius: 50%"')
+    expect(r.html).toContain('style="padding:24px;max-width:320px;opacity:0.5;border-radius:50%"')
   })
 })

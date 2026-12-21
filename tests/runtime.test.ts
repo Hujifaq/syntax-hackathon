@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
-import { compile, toDocument } from '../src/compiler/index.ts'
+import { compile } from '../src/compiler/index.ts'
+import { toDocument } from '../src/playground/preview.ts'
 import { RUNTIME } from '../src/compiler/runtime.ts'
 
 const tick = () => Promise.resolve()
@@ -90,5 +91,79 @@ describe('createState', () => {
   it('finds objects with indexOf, so `remove` works on lists of records', () => {
     const s = createState({ list: [{ n: 1 }, { n: 2 }] }, () => {})
     expect(s.list.indexOf(s.list[1])).toBe(1)
+  })
+})
+
+describe('lists, conditions and commands', () => {
+  it('shows an element whose condition starts false once it becomes true', async () => {
+    const { document, click } = open(`page "T"
+state n is 0
+
+show a button "Go"
+  when clicked, add 1 to n
+show a text "Many" if n is more than 1
+`)
+    const many = document.querySelector('p')!
+    expect(many.hidden).toBe(true)
+    click(document.querySelector('button')!)
+    click(document.querySelector('button')!)
+    await tick()
+    expect(many.hidden).toBe(false)
+  })
+
+  it('builds list items with child elements and handlers that know their item', async () => {
+    const { document, click } = open(`page "T"
+state names is empty list
+
+show a button "Add"
+  when clicked, append {label: "x", n: 0} to names
+show a list
+  show an item for each person in names
+    show a text "{person.label}:{person.n}"
+    show a button "Up"
+      when clicked, add 1 to person.n
+`)
+    click(document.querySelector('button')!)
+    click(document.querySelector('button')!)
+    await tick()
+    expect([...document.querySelectorAll('li p')].map((p) => p.textContent)).toEqual(['x:0', 'x:0'])
+    // The second item's Up button changes only the second item.
+    click(document.querySelectorAll('li button')[1]!)
+    await tick()
+    expect([...document.querySelectorAll('li p')].map((p) => p.textContent)).toEqual(['x:0', 'x:1'])
+  })
+
+  it('removes the item, and removing something that is not there removes nothing', async () => {
+    const { document, click } = open(`page "T"
+state items is empty list
+
+show a button "Add"
+  when clicked, append "a" to items then append "b" to items
+show a button "Drop b"
+  when clicked, remove "b" from items
+show a button "Drop z"
+  when clicked, remove "z" from items
+show a text "{items.length}"
+`)
+    const [add, dropB, dropZ] = [...document.querySelectorAll('button')]
+    click(add!)
+    await tick()
+    click(dropZ!)
+    await tick()
+    expect(document.querySelector('p')!.textContent).toBe('2')
+    click(dropB!)
+    await tick()
+    expect(document.querySelector('p')!.textContent).toBe('1')
+  })
+
+  it('does not run script text from state into the page', async () => {
+    const { document, window } = open(`page "T"
+state html is "<img src=x onerror=alert(1)>"
+
+show a text "{html}"
+`)
+    expect(document.querySelector('img')).toBeNull()
+    expect(document.querySelector('p')!.textContent).toBe('<img src=x onerror=alert(1)>')
+    expect(window).toBeTruthy()
   })
 })

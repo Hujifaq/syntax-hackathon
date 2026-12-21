@@ -25,7 +25,7 @@ describe('lineColToOffset', () => {
 describe('renderErrors', () => {
   it('shows the count and one row per error', () => {
     const { title, list } = panel()
-    const errors = compile(source).errors
+    const errors = compile(source).diagnostics!
     renderErrors(title, list, errors, () => {})
     expect(errors).toHaveLength(2)
     expect(title.textContent).toBe('Errors (2)')
@@ -36,7 +36,7 @@ describe('renderErrors', () => {
   it('selects exactly the wrong word when a row is clicked', () => {
     const { title, list, document } = panel()
     let picked = ''
-    renderErrors(title, list, compile(source).errors, (d) => {
+    renderErrors(title, list, compile(source).diagnostics!, (d) => {
       const [start, end] = selectionOf(source, d)
       picked = source.slice(start, end)
     })
@@ -57,7 +57,7 @@ describe('renderErrors', () => {
 
   it('never turns source text into markup', () => {
     const { title, list } = panel()
-    renderErrors(title, list, compile('page "T"\nshow a <img src=x onerror=alert(1)> "x"').errors, () => {})
+    renderErrors(title, list, compile("page \"T\"\nshow a <img src=x onerror=alert(1)> \"x\"").diagnostics!, () => {})
     expect(list.querySelector('img')).toBeNull()
   })
 })

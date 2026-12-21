@@ -1,29 +1,61 @@
-import { VOID_TAGS } from '../phrases.ts'
-import type { ElementIR } from '../types.ts'
-import { inlineStyle } from './css.ts'
+import type { Diagnostic } from '../ast.ts'
+import { diag } from '../diagnostics.ts'
+import type { ElementIR, PageIR, TextPart } from '../ir.ts'
+import { voidTags } from '../elements.ts'
+import { evaluate } from '../expr.ts'
 
-const escapeText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-
-function printElement(el: ElementIR, depth: number): string {
-  const pad = '  '.repeat(depth)
-  const attrs = [
-    ...(el.attrs.class === undefined ? [] : [['class', el.attrs.class]]),
-    ...Object.entries(el.attrs).filter(([n]) => n !== 'class'),
-    ...(Object.keys(el.style).length ? [['style', inlineStyle(el.style)]] : []),
-    ...(el.bind === undefined ? [] : [['data-b', String(el.bind)]]),
-    ...(el.on === undefined ? [] : [['data-on', String(el.on)]]),
-  ]
-    .map(([n, v]) => ` ${n}="${escapeAttr(v!)}"`)
-    .join('')
-
-  if (VOID_TAGS.has(el.tag)) return `${pad}<${el.tag}${attrs} />`
-  if (el.children.length === 0) return `${pad}<${el.tag}${attrs}>${escapeText(el.text ?? '')}</${el.tag}>`
-  const inner = el.children.map((c) => printElement(c, depth + 1)).join('\n')
-  const text = el.text ? `${pad}  ${escapeText(el.text)}\n` : ''
-  return `${pad}<${el.tag}${attrs}>\n${text}${inner}\n${pad}</${el.tag}>`
+function escape(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-export function generateHtml(body: ElementIR[]): string {
-  return body.map((el) => printElement(el, 0)).join('\n')
+export function safeAttributeName(name: string) {
+  return /^[a-z][a-z0-9-]*$/i.test(name) && !/^(on|style$|srcdoc$|srcset$|formaction$|action$)/i.test(name)
+}
+
+function safeAttribute(name: string, value: string) {
+  if (!safeAttributeName(name)) return false
+  if (/^(href|src)$/i.test(name)) return /^(https?:\/\/|[./#])/.test(value)
+  return true
+}
+
+export function renderHtml(page: PageIR, diagnostics: Diagnostic[] = []) {
+  function interpolate(parts: TextPart[]) {
+    return parts.map(part => typeof part === 'string' ? part : evaluate(part.expr, page.state)).join('')
+  }
+
+  function render(node: ElementIR): string {
+    try {
+      return renderElement(node)
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) throw error
+      const loc = node.loc
+      const issue = diag('SYN202', loc, { reason: 'Cannot evaluate this value as text or a condition' })
+      diagnostics.push({ ...issue, loc })
+      return ''
+    }
+  }
+
+  function renderElement(node: ElementIR): string {
+    const { tag } = node
+    if (node.each) return ''
+    // A false `if` stays in the page, hidden, so its binding can show it again later.
+    const hidden = node.if && !evaluate(node.if.cond, page.state)
+    const properties = Object.entries(node.attrs)
+    if (node.classParts) properties.push(['class', node.classParts])
+    const attrs = properties
+      .map(([name, parts]) => ({ name, value: interpolate(parts) }))
+      .filter(({ name, value }) => safeAttribute(name, value))
+      .map(({ name, value }) => ' ' + name + '="' + escape(value) + '"')
+    const styles = Object.entries(node.style).map(([name, value]) => name + ':' + value)
+    if (styles.length) attrs.push(' style="' + styles.join(';') + '"')
+    if (hidden) attrs.push(' hidden')
+    if (node.bindId !== undefined) attrs.push(' data-b="' + node.bindId + '"')
+    if (node.onId !== undefined) attrs.push(' data-on="' + node.onId + '"')
+    const open = '<' + tag + attrs.join('') + '>'
+    if (voidTags.has(tag)) return open
+    return open + escape(interpolate(node.textParts)) + node.children.map(render).join('') + '</' + tag + '>'
+  }
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escape(page.title) +
+    '</title></head><body>' + page.body.map(render).join('') + '</body></html>'
 }

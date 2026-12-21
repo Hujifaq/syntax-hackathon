@@ -1,23 +1,27 @@
 import { diag, type Diagnostic } from './diagnostics.ts'
-import { ELEMENTS, EVENTS } from './phrases.ts'
-import { spanAt } from './source.ts'
-import { closest } from './suggest.ts'
-import type { ElementNode, Program } from './types.ts'
+import type { CompileError, Program } from './types.ts'
+import { elements } from './elements.ts'
 
-/** Structural errors: a missing page line, unknown elements and unknown events. */
-export function validate(program: Program): Diagnostic[] {
-  const out: Diagnostic[] = []
-  if (!program.title) out.push(diag('SYN101', { line: 1, col: 1, start: 0, end: 1 }))
-
-  const visit = (node: ElementNode) => {
-    if (!(node.kind.text in ELEMENTS)) {
-      out.push(diag('SYN103', node.kind.span, { name: node.kind.text, suggestion: closest(node.kind.text, Object.keys(ELEMENTS)) }))
+export function collectDiagnostics(program: Program): Diagnostic[] {
+  const diagnostics = [...program.diagnostics]
+  function visit(nodes: Program['body']) {
+    for (const node of nodes) {
+      if (!elements.has(node.element)) {
+        const issue = diag('SYN103', node.elementLoc, { name: node.element })
+        diagnostics.push({ ...issue, loc: node.elementLoc })
+      }
+      visit(node.children)
     }
-    for (const { event } of node.events) {
-      if (!(event.text in EVENTS)) out.push(diag('SYN104', spanAt(event, 0, event.text.length), { name: event.text }))
-    }
-    node.children.forEach(visit)
   }
-  program.body.forEach(visit)
-  return out
+  visit(program.body)
+  return diagnostics.sort((a, b) => a.loc.start - b.loc.start)
+}
+
+export function toErrors(issues: Diagnostic[]): CompileError[] {
+  return issues.filter(d => d.severity === 'error')
+    .map(({ message, line, col }) => ({ message, line, column: col }))
+}
+
+export function validate(program: Program): CompileError[] {
+  return toErrors(collectDiagnostics(program))
 }

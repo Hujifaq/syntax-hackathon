@@ -26,7 +26,7 @@ main {
   border-left: 1px solid #ccc;
 }
 
-#editor {
+#src {
   flex: 1;
   width: 100%;
   padding: 1rem;
@@ -43,7 +43,7 @@ main {
 }
 
 .problems {
-  max-height: 30%;
+  max-height: 35%;
   overflow: auto;
   border-top: 1px solid #ccc;
   font-size: 13px;
@@ -79,6 +79,7 @@ main {
   background: none;
   font: inherit;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 

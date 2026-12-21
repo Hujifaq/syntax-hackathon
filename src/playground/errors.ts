@@ -1,4 +1,4 @@
-import type { Diagnostic } from '../compiler/index.ts'
+import type { Diagnostic } from '../compiler/diagnostics.ts'
 
 /** Offset in `source` of a 1-based line and column. */
 export function lineColToOffset(source: string, line: number, col: number): number {

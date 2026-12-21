@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { compile } from '../src/compiler/index.ts'
 
 /** The handler body JS that `when clicked, <command>` compiles to. */
-function handler(command: string): { lines: string[]; errors: ReturnType<typeof compile>['errors'] } {
+function handler(command: string): { lines: string[]; errors: NonNullable<ReturnType<typeof compile>["diagnostics"]> } {
   const r = compile(`page "T"
 state count is 0
 state name is "a"
@@ -13,7 +13,7 @@ show a button "Go"
   when clicked, ${command}
 `)
   const m = /\(\$event, el\) => \{\n([\s\S]*?)\n\}\);/.exec(r.js)
-  return { lines: (m?.[1] ?? '').split('\n').map((l) => l.trim()), errors: r.errors }
+  return { lines: (m?.[1] ?? '').split('\n').map((l) => l.trim()), errors: r.diagnostics! }
 }
 
 describe('command phrases', () => {
@@ -24,8 +24,8 @@ describe('command phrases', () => {
     ['subtract 2 from count', 's.count -= 2;'],
     ['toggle on', 's.on = !s.on;'],
     ['append "x" to items', 's.items.push("x");'],
-    ['remove "x" from items', 's.items.splice(s.items.indexOf("x"), 1);'],
-    ['add {count * 2} to count', 's.count += s.count * 2;'],
+    ['remove "x" from items', '{ const _i = s.items.indexOf("x"); if (_i >= 0) s.items.splice(_i, 1); }'],
+    ['add {count * 2} to count', 's.count += (s.count * 2);'],
     ['set on to yes', 's.on = true;'],
   ])('%s', (command, js) => {
     const { lines, errors } = handler(command)
