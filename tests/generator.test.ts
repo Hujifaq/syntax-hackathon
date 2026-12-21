@@ -1,5 +1,24 @@
-import { describe, it } from 'vitest'
+import { expect, it } from 'vitest'
+import { compile } from '../src/compiler/index.ts'
+import { counter, profile } from '../src/playground/examples.ts'
+import { toDocument } from '../src/playground/preview.ts'
 
-describe('generator', () => {
-  it.todo('add tests with the real generator')
+it('renders the initial Counter in a single preview document', () => {
+  const result = compile(counter)
+  expect(result.errors).toEqual([])
+  expect(result.html).toContain('<title>Counter</title>')
+  expect(result.html).toContain('<div style="padding:24px"><h1>Count: 0</h1><button>Add</button></div>')
+  expect(toDocument(result)).toBe(result.html)
+  expect(compile(counter.replace('is 0', 'is 42')).html).toContain('Count: 42')
+})
+
+it('escapes text and attributes and suppresses executable attributes', () => {
+  const { html } = compile('show a link "<&>"\n  has title "a&b"\n  has onclick "alert(1)"\n  has href "javascript:alert(2)"')
+  expect(html).toContain('<a title="a&amp;b">&lt;&amp;&gt;</a>')
+  expect(compile(profile).html).toContain('alt="avatar"><h1>Anda</h1>')
+})
+
+it('returns source locations for bad statements and unknown elements', () => {
+  const result = compile('oops\nshow a widget')
+  expect(result.errors.map(e => [e.line, e.column])).toEqual([[1, 1], [2, 8]])
 })

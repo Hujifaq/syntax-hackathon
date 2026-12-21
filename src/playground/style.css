@@ -26,7 +26,7 @@ main {
   border-left: 1px solid #ccc;
 }
 
-#editor {
+#src {
   flex: 1;
   width: 100%;
   padding: 1rem;
@@ -45,7 +45,10 @@ main {
 #errors {
   margin: 0;
   padding: 0.5rem 1rem;
-  list-style: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 35%;
+  overflow: auto;
   color: #b00020;
   border-top: 1px solid #ccc;
 }
