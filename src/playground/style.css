@@ -42,14 +42,61 @@ main {
   background: #fff;
 }
 
-#errors {
-  margin: 0;
-  padding: 0.5rem 1rem;
-  list-style: none;
-  color: #b00020;
+.problems {
+  max-height: 30%;
+  overflow: auto;
   border-top: 1px solid #ccc;
+  font-size: 13px;
 }
 
-#errors:empty {
-  display: none;
+.problems h2 {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #555;
+}
+
+#errors {
+  margin: 0;
+  padding: 0 0 0.5rem;
+  list-style: none;
+}
+
+#errors .ok {
+  padding: 0.25rem 1rem;
+  color: #1b7f3b;
+}
+
+#errors .problem {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.25rem 1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#errors .problem:hover,
+#errors .problem:focus-visible {
+  background: #f1f1f1;
+}
+
+#errors .icon {
+  color: #d32f2f;
+}
+
+#errors .warning .icon {
+  color: #e0a100;
+}
+
+#errors .code,
+#errors .where {
+  font-family: ui-monospace, monospace;
+  color: #666;
 }
