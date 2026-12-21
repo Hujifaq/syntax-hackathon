@@ -35,8 +35,9 @@ it('renders computed text and evaluates initial conditions through compile()', (
   const source = 'state n is 2\nshow a heading "{n * 3 + n}" if n is at least 2\nshow a text "hidden" if n is 0'
   const result = compile(source)
   expect(result.errors).toEqual([])
-  expect(result.html).toContain('<h1>8</h1>')
-  expect(result.html).not.toContain('hidden')
+  expect(result.html).toContain('<h1 data-b="0">8</h1>')
+  // A false condition keeps the element in the page, hidden, so a binding can show it later.
+  expect(result.html).toContain('<p hidden data-b="1">hidden</p>')
   expect(lower(parse(source)).body[0].deps).toEqual(['n'])
 })
 

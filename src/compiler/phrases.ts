@@ -1,6 +1,6 @@
 import { syntaxIssue } from './ast.ts'
 import { diag } from './diagnostics.ts'
-import type { ErrorNode, Program, ShowNode, StyleNode, ValueNode } from './ast.ts'
+import type { ErrorNode, Loc, Program, ShowNode, StyleNode, ValueNode } from './ast.ts'
 import type { Token } from './tokenizer.ts'
 
 export type Block = Program | StyleNode | ShowNode | ErrorNode
@@ -68,7 +68,7 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
   function style() {
     const selector = word(1)
     if (!root || !selector) return fail('Expected style selector')
-    const node: StyleNode = { kind: 'style', selector, hover: word(2) === 'hover', props: [], loc }
+    const node: StyleNode = { kind: 'style', selector, hover: word(2) === 'hover' || (word(2) === 'when' && word(3) === 'hovered'), props: [], loc }
     program.styles.push(node)
     return node
   }
@@ -136,14 +136,16 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
     const event = word(1)
     if (!container || !event || tokens[2]?.kind !== 'comma') return fail('Expected when event, action')
     const statements: string[] = []
+    const statementLocs: Loc[] = []
     let start = 3
     for (let i = start; i <= tokens.length; i++) {
       if (i < tokens.length && word(i) !== 'then') continue
       if (start === i) return fail('Missing action')
       statements.push(raw(start, i))
+      statementLocs.push({ ...tokens[start].loc, end: tokens[i - 1].loc.end })
       start = i + 1
     }
-    container.whens.push({ event, statements, loc })
+    container.whens.push({ event, statements, statementLocs, loc })
     return invalid
   }
 

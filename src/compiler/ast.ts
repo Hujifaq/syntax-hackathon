@@ -34,7 +34,7 @@ export interface ShowNode {
   forEach?: { item: string; list: string; key?: string }
   withs: Property[]
   has: Property[]
-  whens: { event: string; statements: string[]; loc: Loc }[]
+  whens: { event: string; statements: string[]; statementLocs: Loc[]; loc: Loc }[]
   children: ShowNode[]
   loc: Loc
 }

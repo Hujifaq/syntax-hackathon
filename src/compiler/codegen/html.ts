@@ -9,8 +9,12 @@ function escape(value: string) {
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
+export function safeAttributeName(name: string) {
+  return /^[a-z][a-z0-9-]*$/i.test(name) && !/^(on|style$|srcdoc$|srcset$|formaction$|action$)/i.test(name)
+}
+
 function safeAttribute(name: string, value: string) {
-  if (!/^[a-z][a-z0-9-]*$/i.test(name) || /^(on|style$|srcdoc$|srcset$|formaction$|action$)/i.test(name)) return false
+  if (!safeAttributeName(name)) return false
   if (/^(href|src)$/i.test(name)) return /^(https?:\/\/|[./#])/.test(value)
   return true
 }
@@ -34,7 +38,9 @@ export function renderHtml(page: PageIR, diagnostics: Diagnostic[] = []) {
 
   function renderElement(node: ElementIR): string {
     const { tag } = node
-    if (node.each || (node.if && !evaluate(node.if.cond, page.state))) return ''
+    if (node.each) return ''
+    // A false `if` stays in the page, hidden, so its binding can show it again later.
+    const hidden = node.if && !evaluate(node.if.cond, page.state)
     const properties = Object.entries(node.attrs)
     if (node.classParts) properties.push(['class', node.classParts])
     const attrs = properties
@@ -43,6 +49,9 @@ export function renderHtml(page: PageIR, diagnostics: Diagnostic[] = []) {
       .map(({ name, value }) => ' ' + name + '="' + escape(value) + '"')
     const styles = Object.entries(node.style).map(([name, value]) => name + ':' + value)
     if (styles.length) attrs.push(' style="' + styles.join(';') + '"')
+    if (hidden) attrs.push(' hidden')
+    if (node.bindId !== undefined) attrs.push(' data-b="' + node.bindId + '"')
+    if (node.onId !== undefined) attrs.push(' data-on="' + node.onId + '"')
     const open = '<' + tag + attrs.join('') + '>'
     if (voidTags.has(tag)) return open
     return open + escape(interpolate(node.textParts)) + node.children.map(render).join('') + '</' + tag + '>'

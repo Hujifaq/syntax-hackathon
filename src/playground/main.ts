@@ -1,19 +1,22 @@
-import { formatDiagnostic } from '../compiler/diagnostics.ts'
 import './style.css'
 import { compile } from '../compiler/index.ts'
+import { renderErrors, selectionOf } from './errors.ts'
 import { counter } from './examples.ts'
 import { toDocument } from './preview.ts'
 
 const editor = document.querySelector<HTMLTextAreaElement>('#src')!
 const preview = document.querySelector<HTMLIFrameElement>('#preview')!
-const errors = document.querySelector<HTMLPreElement>('#errors')!
+const errorTitle = document.querySelector<HTMLElement>('#errors-title')!
+const errorList = document.querySelector<HTMLUListElement>('#errors')!
 
 function update(): void {
   const result = compile(editor.value)
   preview.srcdoc = toDocument(result)
-  errors.textContent = result.diagnostics
-    ? result.diagnostics.map(d => formatDiagnostic(d, editor.value, 'playground.syn')).join('\n\n')
-    : result.errors.map(({ line, message }) => `Line ${line}: ${message}`).join('\n')
+  renderErrors(errorTitle, errorList, result.diagnostics ?? [], (d) => {
+    const [start, end] = selectionOf(editor.value, d)
+    editor.focus()
+    editor.setSelectionRange(start, end)
+  })
 }
 
 editor.value = counter

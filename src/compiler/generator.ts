@@ -1,7 +1,10 @@
+import { generateCss } from './codegen/css.ts'
+import { renderHtml } from './codegen/html.ts'
+import { generateJs } from './codegen/js.ts'
 import { lower } from './lower.ts'
 import type { GeneratedOutput, Program } from './types.ts'
-import { renderHtml } from './codegen/html.ts'
 
 export function generate(program: Program): GeneratedOutput {
-  return { html: renderHtml(lower(program), program.diagnostics), css: '', js: '' }
+  const page = lower(program)
+  return { html: renderHtml(page, program.diagnostics), css: generateCss(page.css), js: generateJs(page) }
 }

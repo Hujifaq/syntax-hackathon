@@ -7,8 +7,10 @@ it('renders the initial Counter in a single preview document', () => {
   const result = compile(counter)
   expect(result.errors).toEqual([])
   expect(result.html).toContain('<title>Counter</title>')
-  expect(result.html).toContain('<div style="padding:24px"><h1>Count: 0</h1><button>Add</button></div>')
-  expect(toDocument(result)).toBe(result.html)
+  expect(result.html).toContain('<div style="padding:24px"><h1 data-b="0">Count: 0</h1><button data-on="0">Add</button></div>')
+  // The page's CSS and script are added to the one document.
+  expect(toDocument(result)).toContain('<script>')
+  expect(toDocument(result)).toContain('createState')
   expect(compile(counter.replace('is 0', 'is 42')).html).toContain('Count: 42')
 })
 

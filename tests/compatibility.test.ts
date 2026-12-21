@@ -17,7 +17,7 @@ it('reports one primary diagnostic for unfinished strings and keeps later lines'
 it('rejects duplicate declarations and discards incomplete property lines', () => {
   const result = compile('state n is 1\nstate n is 2\nshow a box\n  with padding 5 and\n  show a text "{n}"')
   expect(result.errors.map(e => e.line)).toEqual([2, 4])
-  expect(result.html).toContain('<div><p>1</p></div>')
+  expect(result.html).toContain('<div><p data-b="0">1</p></div>')
 })
 
 it('matches the shared diagnostic formatter on a misspelled state', () => {
