@@ -18,7 +18,7 @@ describe('compile', () => {
   })
 
   it('reports a typo in a state name', () => {
-    const r = compile('state count is 0\nshow a heading "{cout}"')
+    const r = compile('page "T"\nstate count is 0\nshow a heading "{cout}"')
     expect(r.diagnostics!.map((d) => d.code)).toEqual(['SYN201'])
   })
 })

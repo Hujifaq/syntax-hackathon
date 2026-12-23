@@ -22,7 +22,7 @@ npm run dev
 
 ## Layout
 
-- `src/compiler/`: `parser` (text to AST), `validator` (errors with line numbers), `generator` (AST to HTML, CSS, JS), `types`, and `index` (the `compile(source)` entry)
+- `src/compiler/`: `parser` (text to AST), `validate` (errors with line numbers), `generator` (AST to HTML, CSS, JS), `types`, and `index` (the `compile(source)` entry)
 - `src/playground/`: editor and live preview
 - `examples/`: Counter, Todo and Profile `.syn` programs, each with the hand-written `.expected.html` the compiler should aim for
 - `tests/`: Vitest tests

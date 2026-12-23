@@ -28,6 +28,7 @@ export interface ShowNode {
   textLoc?: Loc
   conditionLoc?: Loc
   boundTo?: string
+  boundLoc?: Loc
   ifCond?: string
   listLoc?: Loc
   keyLoc?: Loc

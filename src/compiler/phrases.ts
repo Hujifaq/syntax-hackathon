@@ -48,7 +48,10 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
 
   function page() {
     if (!root || tokens[1]?.kind !== 'text' || tokens.length !== 2) return fail('Expected page "title"')
-    if (program.page) return fail('Duplicate page declaration')
+    if (program.page) {
+      program.diagnostics.push({ ...diag('SYN101', loc, { duplicate: true }), loc })
+      return invalid
+    }
     program.page = { kind: 'page', title: tokens[1].value, loc }
     return invalid
   }
@@ -90,6 +93,7 @@ export function parseLine(program: Program, parent: Block, tokens: Token[], sour
     while (i < tokens.length) {
       if (word(i) === 'bound' && word(i + 1) === 'to' && word(i + 2)) {
         node.boundTo = word(i + 2)
+        node.boundLoc = tokens[i + 2]!.loc
         i += 3
       } else if (word(i) === 'for' && word(i + 1) === 'each' && word(i + 2)
         && word(i + 3) === 'in' && word(i + 4)) {

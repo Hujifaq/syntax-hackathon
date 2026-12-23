@@ -60,6 +60,12 @@ function templateJs(parts: TextPart[], scope: Scope): string {
 
 const isDynamic = (parts: TextPart[]) => parts.some(part => typeof part !== 'string')
 
+/** A checkbox is bound through `checked`; everything else through `value`. */
+function isCheckbox(el: ElementIR) {
+  const type = el.attrs.type
+  return type?.length === 1 && type[0] === 'checkbox'
+}
+
 /** A command as one or more JS statements. */
 function statementJs(op: StatementIR, scope: Scope): string {
   const x = exprToJs(op.target, scope)
@@ -91,7 +97,12 @@ export function generateJs(page: PageIR): string {
     for (const [name, parts] of Object.entries(el.attrs)) {
       if (isDynamic(parts) && safeAttributeName(name)) lines.push(`attr(el, ${JSON.stringify(name)}, ${templateJs(parts, root)});`)
     }
-    if (el.bind) lines.push(`el.value = s.${el.bind};`)
+    // Writing only on a real difference keeps the cursor where the person is typing.
+    if (el.bind) {
+      lines.push(isCheckbox(el)
+        ? `el.checked = Boolean(s.${el.bind});`
+        : `if (el.value !== String(s.${el.bind})) el.value = s.${el.bind};`)
+    }
     if (el.if) lines.push(`el.hidden = !(${exprToJs(el.if.cond, root)});`)
     for (const child of el.children.filter(c => c.each)) lines.push(...eachLines(child))
     return lines
@@ -113,7 +124,7 @@ export function generateJs(page: PageIR): string {
       const style = Object.entries(el.style).map(([p, val]) => `${p}:${val}`).join(';')
       if (style) lines.push(`${v}.style.cssText = ${JSON.stringify(style)};`)
       if (el.if) lines.push(`${v}.hidden = !(${exprToJs(el.if.cond, scope)});`)
-      if (el.bind) lines.push(`${v}.value = ${exprToJs({ op: 'name', args: [], loc: el.loc, value: el.bind }, scope)};`)
+      if (el.bind) lines.push(`${v}.${isCheckbox(el) ? 'checked' : 'value'} = s.${el.bind};`)
       if (el.onId !== undefined) lines.push(`${v}.dataset.on = "${el.onId}";`, `${v}.dataset.i = i;`)
       for (const child of el.children) {
         const cv = `_el${++count}`
@@ -134,7 +145,8 @@ export function generateJs(page: PageIR): string {
       event: e.event,
       lines: [...(e.event === 'submit' ? ['$event.preventDefault();'] : []), ...prelude, ...e.ops.map(op => statementJs(op, scope))],
     }))
-    if (el.bind) groups.push({ event: 'input', lines: [`s.${el.bind} = el.value;`] })
+    // First, so the element's own `when typed` commands already see the new value.
+    if (el.bind) groups.unshift({ event: 'input', lines: [`s.${el.bind} = el.${isCheckbox(el) ? 'checked' : 'value'};`] })
     return groups.map(({ event, lines }) =>
       `on("[data-on='${el.onId}']", ${JSON.stringify(event)}, ($event, el) => {\n${indent(lines.join('\n'), '  ')}\n});`)
   }

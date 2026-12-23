@@ -23,11 +23,11 @@ it('loads Counter and refreshes the preview and Errors panel on input', async ()
     expect(title.textContent).toBe('Errors (0)')
     expect(document.querySelector('#errors .ok')!.textContent).toBe('✓ No errors')
 
-    type('show a button "Test"\n  when flying, toggle done')
+    type('page "T"\nstate done is no\nshow a button "Test"\n  when flying, toggle done')
     expect(title.textContent).toBe('Errors (1)')
     expect(rows()).toHaveLength(1)
     expect(rows()[0]!.textContent).toContain('SYN104')
-    expect(rows()[0]!.textContent).toContain('2:3')
+    expect(rows()[0]!.textContent).toContain('4:3')
     expect(rows()[0]!.textContent).toContain('Use clicked')
 
     // Clicking the row selects the problem line.
@@ -44,7 +44,7 @@ it('loads Counter and refreshes the preview and Errors panel on input', async ()
     })
     expect(picked).toEqual(['cout', 'cuont'])
 
-    type('show a text "Fixed"')
+    type('page "T"\nshow a text "Fixed"')
     expect(title.textContent).toBe('Errors (0)')
     expect(preview.srcdoc).toContain('<p>Fixed</p>')
   } finally {

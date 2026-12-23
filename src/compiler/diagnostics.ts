@@ -23,7 +23,7 @@ type CodeArgs = {
   SYN001: { problem: 'odd'; spaces: number } | { problem: 'tab' } | { problem: 'too-deep' }
   SYN002: {}
   SYN003: Suggestion
-  SYN101: {}
+  SYN101: { duplicate?: boolean }
   SYN102: { phrase: string }
   SYN103: { name: string } & Suggestion
   SYN104: { name: string }
@@ -54,7 +54,10 @@ export const CODES: { [C in DiagnosticCode]: CodeEntry<CodeArgs[C]> } = {
   },
   SYN002: { severity: 'error', message: () => 'Unterminated text: missing closing quote' },
   SYN003: { severity: 'error', message: () => "I don't understand this line", hint: didYouMean },
-  SYN101: { severity: 'error', message: () => 'Missing required line: page "Title"' },
+  SYN101: {
+    severity: 'error',
+    message: ({ duplicate }) => duplicate ? 'Only one page line is allowed' : 'Missing required line: page "Title"',
+  },
   SYN102: {
     severity: 'error',
     message: ({ phrase }) => `'${phrase}' belongs inside an element, not at the top level`,

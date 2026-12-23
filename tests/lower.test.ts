@@ -32,7 +32,7 @@ it('preserves bindings, loop scope, attributes and conditions for later code gen
 })
 
 it('renders computed text and evaluates initial conditions through compile()', () => {
-  const source = 'state n is 2\nshow a heading "{n * 3 + n}" if n is at least 2\nshow a text "hidden" if n is 0'
+  const source = 'page "T"\nstate n is 2\nshow a heading "{n * 3 + n}" if n is at least 2\nshow a text "hidden" if n is 0'
   const result = compile(source)
   expect(result.errors).toEqual([])
   expect(result.html).toContain('<h1 data-b="0">8</h1>')
@@ -41,15 +41,15 @@ it('renders computed text and evaluates initial conditions through compile()', (
   expect(lower(parse(source)).body[0].deps).toEqual(['n'])
 })
 
-it('isolates invalid expressions and keeps later elements', () => {
-  const result = compile('show a text "{1 +}"\nshow a heading "OK"')
-  expect(result.errors[0]).toMatchObject({ line: 1, column: 15 })
-  expect(result.html).toContain('<h1>OK</h1>')
+it('returns no HTML when an expression is invalid', () => {
+  const result = compile('page "T"\nshow a text "{1 +}"\nshow a heading "OK"')
+  expect(result.errors).toMatchObject([{ line: 2, column: 15 }])
+  expect(result.html).toBe('')
 })
 
 it('handles record literals and quoted braces in interpolations', () => {
-  const result = compile(`show a text "{{label: '}'}.label} {2 + 3}"`)
+  const result = compile(`page "T"\nshow a text "{{label: '}'}.label} {2 + 3}"`)
   expect(result.errors).toEqual([])
   expect(result.html).toContain('<p>} 5</p>')
-  expect(compile('show a text "{count"').errors[0].message).toContain('Unclosed expression')
+  expect(compile('page "T"\nshow a text "{count"').errors[0].message).toContain('Unclosed expression')
 })

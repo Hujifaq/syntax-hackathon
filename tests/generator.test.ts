@@ -15,12 +15,12 @@ it('renders the initial Counter in a single preview document', () => {
 })
 
 it('escapes text and attributes and suppresses executable attributes', () => {
-  const { html } = compile('show a link "<&>"\n  has title "a&b"\n  has onclick "alert(1)"\n  has href "javascript:alert(2)"')
+  const { html } = compile('page "T"\nshow a link "<&>"\n  has title "a&b"\n  has onclick "alert(1)"\n  has href "javascript:alert(2)"')
   expect(html).toContain('<a title="a&amp;b">&lt;&amp;&gt;</a>')
   expect(compile(profile).html).toContain('alt="avatar"><h1>Anda</h1>')
 })
 
 it('returns source locations for bad statements and unknown elements', () => {
-  const result = compile('oops\nshow a widget')
-  expect(result.errors.map(e => [e.line, e.column])).toEqual([[1, 1], [2, 8]])
+  const result = compile('page "T"\noops\nshow a widget')
+  expect(result.errors.map(e => [e.line, e.column])).toEqual([[2, 1], [3, 8]])
 })

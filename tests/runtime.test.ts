@@ -94,6 +94,57 @@ describe('createState', () => {
   })
 })
 
+describe('has and bound to', () => {
+  it('writes the placeholder and ties the Todo input to the draft', async () => {
+    const { document, window, click } = open(readFileSync('examples/todo.syn', 'utf8'))
+    const input = document.querySelector('input')!
+    expect(input.getAttribute('placeholder')).toBe('New task')
+    input.value = 'tea'
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    click(document.querySelector('button')!)
+    await tick()
+    expect(document.querySelector('li')!.textContent).toBe('tea')
+    expect(input.value).toBe('')
+  })
+
+  it('binds a checkbox through `checked`, in both directions', async () => {
+    const { document, click } = open(`page "T"
+state agreed is yes
+
+show an input bound to agreed
+  has type "checkbox"
+show a button "Flip"
+  when clicked, toggle agreed
+show a text "{agreed}"
+`)
+    const box = document.querySelector('input')!
+    expect(box.checked).toBe(true)
+    click(document.querySelector('button')!)
+    await tick()
+    expect(box.checked).toBe(false)
+    box.click()
+    box.dispatchEvent(new box.ownerDocument.defaultView!.Event('input', { bubbles: true }))
+    await tick()
+    expect(document.querySelector('p')!.textContent).toBe('true')
+  })
+
+  it('updates the state before the input\'s own `when typed` commands run', async () => {
+    const { document, window } = open(`page "T"
+state name is ""
+state copy is ""
+
+show an input bound to name
+  when typed, set copy to name
+show a text "{copy}"
+`)
+    const input = document.querySelector('input')!
+    input.value = 'ann'
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await tick()
+    expect(document.querySelector('p')!.textContent).toBe('ann')
+  })
+})
+
 describe('lists, conditions and commands', () => {
   it('shows an element whose condition starts false once it becomes true', async () => {
     const { document, click } = open(`page "T"
